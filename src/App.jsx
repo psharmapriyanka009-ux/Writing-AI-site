@@ -1,3 +1,5 @@
+import React, { useState, useEffect, useRef } from 'react';
+
 const features = [
   {
     title: 'Blog Generator',
@@ -58,14 +60,120 @@ const testimonials = [
   },
 ]
 
+const demoData = {
+  'Blog Assistant': {
+    prompt: 'Write a blog intro about the future of AI in marketing.',
+    output: 'The landscape of marketing is evolving at a breakneck pace, driven by the transformative power of Artificial Intelligence. No longer just a futuristic concept, AI is now the engine behind personalized customer experiences and data-driven strategies.',
+  },
+  'Email Writer': {
+    prompt: 'Draft a follow-up email to a potential partner after a networking event.',
+    output: 'Subject: Great meeting you at the event!\n\nHi Sarah, it was a pleasure connecting yesterday. I really enjoyed our conversation about AI ethics. I\'d love to continue the discussion next week if you have 15 minutes to spare.',
+  },
+  'Social Caption': {
+    prompt: 'Create a catchy LinkedIn caption for a new product launch.',
+    output: '🚀 Big news! We\'re finally unveiling what we\'ve been working on. Say hello to WriteAI — your new secret weapon for content excellence. #AI #Innovation #ProductLaunch',
+  }
+}
+
+function TypingText({ text, speed = 30, onComplete }) {
+  const [displayedText, setDisplayedText] = useState('');
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    setDisplayedText('');
+    setIndex(0);
+  }, [text]);
+
+  useEffect(() => {
+    if (index < text.length) {
+      const timeout = setTimeout(() => {
+        setDisplayedText((prev) => prev + text[index]);
+        setIndex((prev) => prev + 1);
+      }, speed);
+      return () => clearTimeout(timeout);
+    } else if (onComplete) {
+      onComplete();
+    }
+  }, [index, text, speed, onComplete]);
+
+  return <span>{displayedText}</span>;
+}
+
+function RevealOnScroll({ children, className = '', delay = 0 }) {
+  const [isVisible, setIsVisible] = useState(false);
+  const domRef = useRef();
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.unobserve(domRef.current);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    const currentRef = domRef.current;
+    if (currentRef) observer.observe(currentRef);
+
+    return () => {
+      if (currentRef) observer.unobserve(currentRef);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={domRef}
+      className={`${className} scroll-reveal ${isVisible ? 'is-visible' : ''}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
+
 const stars = Array.from({ length: 5 })
 
+
 function App() {
+  const [activeDemo, setActiveDemo] = useState('Blog Assistant');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [demoOutput, setDemoOutput] = useState(demoData['Blog Assistant'].output);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleDemoChange = (key) => {
+    if (key === activeDemo) return;
+    setActiveDemo(key);
+    setIsGenerating(true);
+    setDemoOutput('');
+    setTimeout(() => {
+      setDemoOutput(demoData[key].output);
+      setIsGenerating(false);
+    }, 500);
+  };
+
+  const handleRegenerate = () => {
+    setIsGenerating(true);
+    setDemoOutput('');
+    setTimeout(() => {
+      setDemoOutput(demoData[activeDemo].output);
+      setIsGenerating(false);
+    }, 500);
+  };
+
   return (
     <div className="page-shell">
       <div className="bg-orb bg-orb-one" />
       <div className="bg-orb bg-orb-two" />
-      <header className="site-header">
+      <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
         <nav className="nav container">
           <a className="logo" href="#top" aria-label="WriteAI home">
             <span className="logo-mark">W</span>
@@ -75,7 +183,10 @@ function App() {
             <a href="#features">Features</a>
             <a href="#demo">Demo</a>
             <a href="#reviews">Reviews</a>
-            <a className="button button-small button-ghost" href="#cta">
+            <a className="button button-small button-ghost" href="#cta" onClick={(e) => {
+              e.preventDefault();
+              document.getElementById('cta').scrollIntoView({ behavior: 'smooth' });
+            }}>
               Get Started
             </a>
           </div>
@@ -84,7 +195,7 @@ function App() {
 
       <main id="top">
         <section className="hero container section">
-          <div className="hero-copy fade-up">
+          <RevealOnScroll className="hero-copy">
             <span className="eyebrow">AI Writing Assistant for fast-moving teams</span>
             <h1>Write Better Content With AI</h1>
             <p className="hero-text">
@@ -92,10 +203,16 @@ function App() {
               with polished structure, brand-safe tone, and lightning-fast iteration.
             </p>
             <div className="hero-actions">
-              <a className="button button-primary" href="#cta">
+              <a className="button button-primary" href="#cta" onClick={(e) => {
+                e.preventDefault();
+                document.getElementById('cta').scrollIntoView({ behavior: 'smooth' });
+              }}>
                 Start Writing
               </a>
-              <a className="button button-secondary" href="#demo">
+              <a className="button button-secondary" href="#demo" onClick={(e) => {
+                e.preventDefault();
+                document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
+              }}>
                 See Demo
               </a>
             </div>
@@ -113,10 +230,10 @@ function App() {
                 <span>Content delivery</span>
               </div>
             </div>
-          </div>
+          </RevealOnScroll>
 
-          <div className="hero-visual fade-up-delayed" aria-label="WriteAI dashboard preview">
-            <div className="hero-card hero-card-top">
+          <RevealOnScroll className="hero-visual" delay={200}>
+            <div className="hero-card hero-card-top float-animation">
               <div className="window-dots">
                 <span />
                 <span />
@@ -133,84 +250,98 @@ function App() {
                   <span className="badge">Optimized</span>
                 </div>
                 <div className="output-lines">
-                  <span className="line line-full" />
-                  <span className="line line-mid" />
-                  <span className="line line-full" />
-                  <span className="line line-short" />
+                  <span className="line line-full typing-line" style={{ animationDelay: '0.5s' }} />
+                  <span className="line line-mid typing-line" style={{ animationDelay: '1.2s' }} />
+                  <span className="line line-full typing-line" style={{ animationDelay: '1.9s' }} />
+                  <span className="line line-short typing-line" style={{ animationDelay: '2.6s' }} />
                 </div>
               </div>
-              <div className="floating-chip chip-top">Tone: Professional</div>
+              <div className="floating-chip chip-top pulse-animation">Tone: Professional</div>
               <div className="floating-chip chip-bottom">SEO Score +18%</div>
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
 
         <section id="features" className="section container">
-          <div className="section-heading centered fade-up">
+          <RevealOnScroll className="section-heading centered">
             <span className="eyebrow">Features</span>
             <h2>Everything you need to create better content</h2>
             <p>
               Purpose-built workflows help you go from idea to polished draft without slowing down your team.
             </p>
-          </div>
+          </RevealOnScroll>
           <div className="feature-grid">
-            {features.map((feature) => (
-              <article key={feature.title} className="feature-card fade-up">
+            {features.map((feature, idx) => (
+              <RevealOnScroll key={feature.title} className="feature-card" delay={idx * 100}>
                 <div className="feature-icon">{feature.icon}</div>
                 <h3>{feature.title}</h3>
                 <p>{feature.description}</p>
-              </article>
+              </RevealOnScroll>
             ))}
           </div>
         </section>
 
         <section id="demo" className="section container demo-section">
-          <div className="section-heading fade-up">
+          <RevealOnScroll className="section-heading">
             <span className="eyebrow">Demo Preview</span>
             <h2>See how WriteAI turns one prompt into a polished draft</h2>
             <p>A clean AI workspace designed to help you prompt, generate, refine, and publish with confidence.</p>
-          </div>
-          <div className="demo-panel fade-up-delayed">
+          </RevealOnScroll>
+          <RevealOnScroll className="demo-panel" delay={200}>
             <div className="demo-sidebar">
-              <div className="sidebar-pill active">Blog Assistant</div>
-              <div className="sidebar-pill">Email Writer</div>
-              <div className="sidebar-pill">Social Caption</div>
+              {Object.keys(demoData).map((key) => (
+                <button
+                  key={key}
+                  className={`sidebar-pill ${activeDemo === key ? 'active' : ''}`}
+                  onClick={() => handleDemoChange(key)}
+                  type="button"
+                >
+                  {key}
+                </button>
+              ))}
             </div>
             <div className="demo-workspace">
-              <label className="prompt-box">
+              <div className="prompt-box">
                 <span>Prompt</span>
-                <div>Write a blog about artificial intelligence</div>
-              </label>
+                <div className="prompt-content">
+                  <TypingText text={demoData[activeDemo].prompt} speed={20} />
+                </div>
+              </div>
               <div className="generated-box">
                 <div className="generated-header">
                   <h3>Generated Output</h3>
-                  <button type="button">Regenerate</button>
+                  <button 
+                    type="button" 
+                    onClick={handleRegenerate}
+                    className={isGenerating ? 'is-loading' : ''}
+                    disabled={isGenerating}
+                  >
+                    {isGenerating ? 'Generating...' : 'Regenerate'}
+                  </button>
                 </div>
-                <p>
-                  Artificial intelligence is reshaping how modern teams work by automating repetitive tasks,
-                  improving decision-making, and unlocking faster content production. From drafting blog posts
-                  to personalizing customer communication, AI tools help businesses create with more clarity,
-                  consistency, and speed.
-                </p>
-                <p>
-                  The most effective AI workflows combine human creativity with machine intelligence. Teams can
-                  use AI to brainstorm outlines, refine tone, and optimize messaging—then layer in expertise,
-                  brand context, and strategic judgment for final review.
-                </p>
+                <div className="generated-content">
+                  {isGenerating ? (
+                    <div className="loading-shimmer" />
+                  ) : (
+                    <div className="typing-container">
+                      <TypingText text={demoOutput} speed={10} />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
 
         <section id="reviews" className="section container">
-          <div className="section-heading centered fade-up">
+          <RevealOnScroll className="section-heading centered">
             <span className="eyebrow">Testimonials</span>
             <h2>Loved by teams building fast-moving brands</h2>
             <p>Real feedback from people using WriteAI to speed up writing without sacrificing quality.</p>
-          </div>
+          </RevealOnScroll>
           <div className="testimonial-grid">
-            {testimonials.map((item) => (
-              <article key={item.name} className="testimonial-card fade-up">
+            {testimonials.map((item, idx) => (
+              <RevealOnScroll key={item.name} className="testimonial-card" delay={idx * 100}>
                 <div className="testimonial-top">
                   <div className="avatar" aria-hidden="true">
                     {item.avatar}
@@ -228,13 +359,13 @@ function App() {
                   ))}
                 </div>
                 <p>{item.review}</p>
-              </article>
+              </RevealOnScroll>
             ))}
           </div>
         </section>
 
         <section id="cta" className="section container">
-          <div className="cta-panel fade-up">
+          <RevealOnScroll className="cta-panel">
             <div>
               <span className="eyebrow light">Start creating today</span>
               <h2>Ready to Write Smarter With AI?</h2>
@@ -242,10 +373,13 @@ function App() {
                 Join teams using WriteAI to move faster, improve quality, and publish content that feels truly on-brand.
               </p>
             </div>
-            <a className="button button-light" href="#top">
+            <a className="button button-light" href="#top" onClick={(e) => {
+              e.preventDefault();
+              document.getElementById('top').scrollIntoView({ behavior: 'smooth' });
+            }}>
               Get Started
             </a>
-          </div>
+          </RevealOnScroll>
         </section>
       </main>
 
