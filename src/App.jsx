@@ -138,7 +138,7 @@ function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     if (!userPrompt.trim()) {
       setError('Please enter a prompt first.');
       return;
@@ -147,10 +147,31 @@ function App() {
     setIsGenerating(true);
     setGeneratedOutput('');
     
-    setTimeout(() => {
-      setGeneratedOutput(`AI output will appear here for: [${userPrompt}]`);
+    try {
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          prompt: userPrompt,
+          writingType: writingType,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to generate content');
+      }
+
+      setGeneratedOutput(data.output);
+    } catch (err) {
+      console.error('Generation Error:', err);
+      setError(err.message || 'An error occurred while connecting to the AI server.');
+    } finally {
       setIsGenerating(false);
-    }, 1500);
+    }
   };
 
   return (
