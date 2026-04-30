@@ -60,20 +60,7 @@ const testimonials = [
   },
 ]
 
-const demoData = {
-  'Blog Assistant': {
-    prompt: 'Write a blog intro about the future of AI in marketing.',
-    output: 'The landscape of marketing is evolving at a breakneck pace, driven by the transformative power of Artificial Intelligence. No longer just a futuristic concept, AI is now the engine behind personalized customer experiences and data-driven strategies.',
-  },
-  'Email Writer': {
-    prompt: 'Draft a follow-up email to a potential partner after a networking event.',
-    output: 'Subject: Great meeting you at the event!\n\nHi Sarah, it was a pleasure connecting yesterday. I really enjoyed our conversation about AI ethics. I\'d love to continue the discussion next week if you have 15 minutes to spare.',
-  },
-  'Social Caption': {
-    prompt: 'Create a catchy LinkedIn caption for a new product launch.',
-    output: '🚀 Big news! We\'re finally unveiling what we\'ve been working on. Say hello to WriteAI — your new secret weapon for content excellence. #AI #Innovation #ProductLaunch',
-  }
-}
+
 
 function TypingText({ text, speed = 30, onComplete }) {
   const [displayedText, setDisplayedText] = useState('');
@@ -136,9 +123,11 @@ const stars = Array.from({ length: 5 })
 
 
 function App() {
-  const [activeDemo, setActiveDemo] = useState('Blog Assistant');
+  const [userPrompt, setUserPrompt] = useState('');
+  const [writingType, setWritingType] = useState('Blog');
+  const [generatedOutput, setGeneratedOutput] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
-  const [demoOutput, setDemoOutput] = useState(demoData['Blog Assistant'].output);
+  const [error, setError] = useState('');
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -149,24 +138,19 @@ function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const handleDemoChange = (key) => {
-    if (key === activeDemo) return;
-    setActiveDemo(key);
+  const handleGenerate = () => {
+    if (!userPrompt.trim()) {
+      setError('Please enter a prompt first.');
+      return;
+    }
+    setError('');
     setIsGenerating(true);
-    setDemoOutput('');
+    setGeneratedOutput('');
+    
     setTimeout(() => {
-      setDemoOutput(demoData[key].output);
+      setGeneratedOutput(`AI output will appear here for: [${userPrompt}]`);
       setIsGenerating(false);
-    }, 500);
-  };
-
-  const handleRegenerate = () => {
-    setIsGenerating(true);
-    setDemoOutput('');
-    setTimeout(() => {
-      setDemoOutput(demoData[activeDemo].output);
-      setIsGenerating(false);
-    }, 500);
+    }, 1500);
   };
 
   return (
@@ -289,22 +273,46 @@ function App() {
           </RevealOnScroll>
           <RevealOnScroll className="demo-panel" delay={200}>
             <div className="demo-sidebar">
-              {Object.keys(demoData).map((key) => (
+              {['Blog', 'Instagram Caption', 'Email', 'Essay', 'Ad Copy'].map((type) => (
                 <button
-                  key={key}
-                  className={`sidebar-pill ${activeDemo === key ? 'active' : ''}`}
-                  onClick={() => handleDemoChange(key)}
+                  key={type}
+                  className={`sidebar-pill ${writingType === type ? 'active' : ''}`}
+                  onClick={() => setWritingType(type)}
                   type="button"
                 >
-                  {key}
+                  {type}
                 </button>
               ))}
             </div>
             <div className="demo-workspace">
               <div className="prompt-box">
                 <span>Prompt</span>
-                <div className="prompt-content">
-                  <TypingText text={demoData[activeDemo].prompt} speed={20} />
+                <div className="prompt-content" style={{ marginTop: '0.5rem' }}>
+                  <textarea
+                    value={userPrompt}
+                    onChange={(e) => {
+                      setUserPrompt(e.target.value);
+                      if (error) setError('');
+                    }}
+                    placeholder="What do you want to write about?"
+                    style={{
+                      width: '100%',
+                      minHeight: '100px',
+                      padding: '0.85rem',
+                      borderRadius: '0.75rem',
+                      border: '1px solid rgba(148, 163, 184, 0.4)',
+                      background: 'rgba(255, 255, 255, 0.9)',
+                      color: '#1e293b',
+                      fontSize: '1rem',
+                      fontFamily: 'inherit',
+                      resize: 'vertical',
+                      outline: 'none',
+                      boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)'
+                    }}
+                    onFocus={(e) => e.target.style.borderColor = 'var(--primary)'}
+                    onBlur={(e) => e.target.style.borderColor = 'rgba(148, 163, 184, 0.4)'}
+                  />
+                  {error && <p style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '0.5rem' }}>{error}</p>}
                 </div>
               </div>
               <div className="generated-box">
@@ -312,11 +320,11 @@ function App() {
                   <h3>Generated Output</h3>
                   <button 
                     type="button" 
-                    onClick={handleRegenerate}
+                    onClick={handleGenerate}
                     className={isGenerating ? 'is-loading' : ''}
                     disabled={isGenerating}
                   >
-                    {isGenerating ? 'Generating...' : 'Regenerate'}
+                    {isGenerating ? 'Generating...' : 'Generate'}
                   </button>
                 </div>
                 <div className="generated-content">
@@ -324,7 +332,11 @@ function App() {
                     <div className="loading-shimmer" />
                   ) : (
                     <div className="typing-container">
-                      <TypingText text={demoOutput} speed={10} />
+                      {generatedOutput ? (
+                        <TypingText text={generatedOutput} speed={10} />
+                      ) : (
+                        <p style={{ color: '#94a3b8', fontStyle: 'italic', margin: 0 }}>Your generated content will appear here...</p>
+                      )}
                     </div>
                   )}
                 </div>
